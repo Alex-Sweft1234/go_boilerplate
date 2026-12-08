@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 
+	"boilerplate/internal/config"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
@@ -10,9 +12,10 @@ import (
 type App struct {
 	context context.Context
 	router  *chi.Mux
+	config  config.HTTP
 }
 
-func New(ctx context.Context) (*App, error) {
+func New(ctx context.Context, cfg config.Config) (*App, error) {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -22,5 +25,6 @@ func New(ctx context.Context) (*App, error) {
 	return &App{
 		context: ctx,
 		router:  r,
+		config:  cfg.HTTP,
 	}, nil
 }

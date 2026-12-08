@@ -8,21 +8,17 @@ import (
 	"net"
 	"net/http"
 	"strconv"
-	"time"
 )
 
-const addr = "localhost:8080"
-const shutdownTimeout = 30 * time.Second
-
 func (a *App) Run() error {
-	ln, err := net.Listen("tcp", addr)
+	ln, err := net.Listen("tcp", a.config.Addr)
 
 	if err != nil {
 		return fmt.Errorf("start http server: %w", err)
 	}
 
 	svr := &http.Server{
-		Addr:    addr,
+		Addr:    a.config.Addr,
 		Handler: a.router,
 	}
 
@@ -49,7 +45,7 @@ func (a *App) Run() error {
 	case <-a.context.Done():
 		log.Println("shutting down server...")
 
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), a.config.ShutdownTimeout)
 		defer cancel()
 
 		if err := svr.Shutdown(shutdownCtx); err != nil {
