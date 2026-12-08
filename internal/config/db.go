@@ -44,5 +44,8 @@ func (r rawDB) build() (DB, error) {
 		return DB{}, fmt.Errorf("invalid DB_HOST")
 	}
 
-	return DB{DSN: dsn.String(), PingTimeout: r.PingTimeout}, nil
+	return DB{
+		DSN:         dsn.String(),
+		PingTimeout: r.PingTimeout,
+	}, nil
 }

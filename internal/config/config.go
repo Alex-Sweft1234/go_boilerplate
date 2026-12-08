@@ -26,6 +26,7 @@ func loadDotEnv() error {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("load .env: %w", err)
 	}
+
 	return nil
 }
 
