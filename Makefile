@@ -1,7 +1,7 @@
 BINARY := bin/app
 PKG    := ./cmd/api
 
-.PHONY: build run test fmt vet tidy clean
+.PHONY: build run test fmt vet tidy clean db-up db-down db-reset db-psql
 # Компилирует API в бинарник bin/app
 build:
 	go build -o $(BINARY) $(PKG)
@@ -29,3 +29,20 @@ tidy:
 # Удаляет собранный бинарник (папку bin)
 clean:
 	rm -rf bin
+
+# Поднимает PostgreSQL в Docker (docker-compose.yaml)
+db-up:
+	docker compose up -d --wait postgres
+
+# Останавливает контейнеры (БД остаётся на диске)
+db-down:
+	docker compose down
+
+# Полностью сбрасывает БД: удаляет данные и пересоздаёт контейнер
+db-reset:
+	docker compose down -v
+	docker compose up -d --wait postgres
+
+# Открывает psql-консоль внутри контейнера PostgreSQL
+db-psql:
+	docker compose exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'

@@ -3,7 +3,10 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"log"
+	"time"
 
 	"boilerplate/internal/config"
 
@@ -21,6 +24,10 @@ func Open(ctx context.Context, cfg config.DB) (*bun.DB, error) {
 
 	db := bun.NewDB(sql.OpenDB(connector), pgdialect.New())
 
+	if cfg.Debug > 0 {
+		db = db.WithQueryHook(queryLogger{verbose: cfg.Debug > 1})
+	}
+
 	pingCtx, cancel := context.WithTimeout(ctx, cfg.PingTimeout)
 	defer cancel()
 
@@ -31,4 +38,37 @@ func Open(ctx context.Context, cfg config.DB) (*bun.DB, error) {
 	}
 
 	return db, nil
+}
+
+type queryLogger struct {
+	verbose bool
+}
+
+func (queryLogger) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.Context {
+	return ctx
+}
+
+func (l queryLogger) AfterQuery(_ context.Context, event *bun.QueryEvent) {
+	if !l.verbose && (event.Err == nil || errors.Is(event.Err, sql.ErrNoRows) || errors.Is(event.Err, sql.ErrTxDone)) {
+		return
+	}
+
+	status := "ok"
+	if event.Err != nil {
+		status = "error"
+	}
+	var pgErr pgdriver.Error
+	if errors.As(event.Err, &pgErr) {
+		status = pgErr.Field('C')
+	}
+
+	// Bun can derive the operation from SQL text when there is no query builder.
+	operation := "RAW"
+	switch event.IQuery.(type) {
+	case nil, *bun.RawQuery:
+	default:
+		operation = event.Operation()
+	}
+
+	log.Printf("db operation=%s duration=%s status=%s", operation, time.Since(event.StartTime), status)
 }

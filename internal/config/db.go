@@ -11,6 +11,7 @@ import (
 type DB struct {
 	DSN         string
 	PingTimeout time.Duration
+	Debug       int
 }
 
 type rawDB struct {
@@ -21,6 +22,7 @@ type rawDB struct {
 	Name        string        `env:"NAME,notEmpty"`
 	SSLMode     string        `env:"SSLMODE,notEmpty" envDefault:"disable"`
 	PingTimeout time.Duration `env:"PING_TIMEOUT" envDefault:"5s"`
+	Debug       int           `env:"DEBUG" envDefault:"0"`
 }
 
 func (r rawDB) build() (DB, error) {
@@ -30,6 +32,10 @@ func (r rawDB) build() (DB, error) {
 
 	if r.PingTimeout <= 0 {
 		return DB{}, fmt.Errorf("invalid DB_PING_TIMEOUT: must be positive, got %s", r.PingTimeout)
+	}
+
+	if r.Debug < 0 || r.Debug > 2 {
+		return DB{}, fmt.Errorf("invalid DB_DEBUG: must be 0, 1 or 2, got %d", r.Debug)
 	}
 
 	dsn := url.URL{
@@ -47,5 +53,6 @@ func (r rawDB) build() (DB, error) {
 	return DB{
 		DSN:         dsn.String(),
 		PingTimeout: r.PingTimeout,
+		Debug:       r.Debug,
 	}, nil
 }
