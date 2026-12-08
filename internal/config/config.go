@@ -11,6 +11,7 @@ import (
 
 type Config struct {
 	HTTP HTTP
+	DB   DB
 }
 
 type rawConfig struct {
@@ -18,6 +19,7 @@ type rawConfig struct {
 	Port int    `env:"PORT" envDefault:"8080"`
 
 	HTTP rawHTTP `envPrefix:"HTTP_"`
+	DB   rawDB   `envPrefix:"DB_"`
 }
 
 func loadDotEnv() error {
@@ -48,7 +50,14 @@ func (r rawConfig) build() (Config, error) {
 		return Config{}, err
 	}
 
+	dbCfg, err := r.DB.build()
+
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		HTTP: httpCfg,
+		DB:   dbCfg,
 	}, nil
 }

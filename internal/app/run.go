@@ -10,7 +10,13 @@ import (
 	"strconv"
 )
 
-func (a *App) Run() error {
+func (a *App) Run() (runErr error) {
+	defer func() {
+		if err := a.db.Close(); err != nil {
+			runErr = errors.Join(runErr, fmt.Errorf("close postgres: %w", err))
+		}
+	}()
+
 	ln, err := net.Listen("tcp", a.config.Addr)
 
 	if err != nil {
