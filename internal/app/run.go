@@ -55,7 +55,7 @@ func (a *App) Run() (runErr error) {
 		defer cancel()
 
 		if err := svr.Shutdown(shutdownCtx); err != nil {
-			_ = svr.Close()
+			svr.Close()
 
 			return fmt.Errorf("graceful shutdown: %w", err)
 		}

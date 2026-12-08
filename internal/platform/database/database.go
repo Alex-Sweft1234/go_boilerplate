@@ -25,7 +25,7 @@ func Open(ctx context.Context, cfg config.DB) (*bun.DB, error) {
 	defer cancel()
 
 	if err := db.PingContext(pingCtx); err != nil {
-		_ = db.Close()
+		db.Close()
 
 		return nil, fmt.Errorf("connect to postgres: %w", err)
 	}
