@@ -12,7 +12,6 @@ type App struct {
 func New() *App {
 	r := chi.NewRouter()
 
-	r.Use(middleware.Heartbeat("/health"))
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
