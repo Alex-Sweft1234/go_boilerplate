@@ -25,13 +25,14 @@ func (a *App) Run() error {
 		Addr:    addr,
 		Handler: a.router,
 	}
+
 	svrErrCh := make(chan error, 1)
 
 	go func() {
 		err := svr.Serve(ln)
 
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			svrErrCh <- fmt.Errorf("serve: %w", err)
+			svrErrCh <- fmt.Errorf("server: %w", err)
 
 			return
 		}
