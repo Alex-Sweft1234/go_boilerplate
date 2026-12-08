@@ -1,15 +1,18 @@
 package app
 
 import (
+	"context"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
 type App struct {
-	router *chi.Mux
+	context context.Context
+	router  *chi.Mux
 }
 
-func New() *App {
+func New(ctx context.Context) (*App, error) {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -17,6 +20,7 @@ func New() *App {
 	r.Use(middleware.Recoverer)
 
 	return &App{
-		router: r,
-	}
+		context: ctx,
+		router:  r,
+	}, nil
 }
