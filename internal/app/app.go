@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"boilerplate/internal/config"
+	"boilerplate/internal/modules/health"
 	"boilerplate/internal/platform/database"
 
 	"github.com/go-chi/chi/v5"
@@ -30,6 +31,14 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+
+	healthModule := health.NewModule(db, cfg.DB.PingTimeout)
+
+	healthModule.Routes(r)
+
+	api := chi.NewRouter()
+
+	r.Mount("/api", api)
 
 	return &App{
 		context: ctx,
