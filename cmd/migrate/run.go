@@ -103,6 +103,16 @@ func run(ctx context.Context, args []string) (err error) {
 		}
 	}()
 
+	if args[0] == "down" || args[0] == "auto" {
+		missing, err := migrator.MissingMigrations(ctx)
+		if err != nil {
+			return fmt.Errorf("read applied migrations: %w", err)
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("migrate %s: database contains migrations unknown to this binary: %s", args[0], missing)
+		}
+	}
+
 	if args[0] == "auto" {
 		return auto(ctx, db, name)
 	}

@@ -28,13 +28,11 @@ func NewService(db *bun.DB, secret []byte, ttl time.Duration) *Service {
 func (s *Service) Issue(userID int64) (string, time.Time, error) {
 	now := time.Now()
 
-	expiresAt := now.Add(s.ttl)
-
 	claims := jwt.RegisteredClaims{
 		ID:        rand.Text(),
 		Subject:   strconv.FormatInt(userID, 10),
 		IssuedAt:  jwt.NewNumericDate(now),
-		ExpiresAt: jwt.NewNumericDate(expiresAt),
+		ExpiresAt: jwt.NewNumericDate(now.Add(s.ttl)),
 	}
 
 	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.secret)
@@ -43,7 +41,7 @@ func (s *Service) Issue(userID int64) (string, time.Time, error) {
 		return "", time.Time{}, fmt.Errorf("sign token: %w", err)
 	}
 
-	return signed, expiresAt, nil
+	return signed, claims.ExpiresAt.Time, nil
 }
 
 type Session struct {

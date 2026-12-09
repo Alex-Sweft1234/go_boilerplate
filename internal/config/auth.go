@@ -16,12 +16,12 @@ type rawAuth struct {
 }
 
 func (r rawAuth) build() (Auth, error) {
-	if len(r.Secret) < 32 || r.Secret == "replace-with-a-random-secret-at-least-32-bytes" {
+	if len(r.Secret) < 32 {
 		return Auth{}, fmt.Errorf("JWT_SECRET must be a generated secret of at least 32 bytes")
 	}
 
-	if r.TokenTTL <= 0 {
-		return Auth{}, fmt.Errorf("invalid JWT_TTL: must be positive, got %s", r.TokenTTL)
+	if r.TokenTTL < time.Second {
+		return Auth{}, fmt.Errorf("invalid JWT_TTL: must be at least 1s, got %s", r.TokenTTL)
 	}
 
 	return Auth{JWTSecret: []byte(r.Secret), TokenTTL: r.TokenTTL}, nil
