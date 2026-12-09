@@ -10,16 +10,18 @@ import (
 )
 
 type Config struct {
-	HTTP HTTP
-	DB   DB
+	HTTP      HTTP
+	DB        DB
+	RateLimit RateLimit
 }
 
 type rawConfig struct {
 	Host string `env:"HOST" envDefault:"localhost"`
 	Port int    `env:"PORT" envDefault:"8080"`
 
-	HTTP rawHTTP `envPrefix:"HTTP_"`
-	DB   rawDB   `envPrefix:"DB_"`
+	HTTP      rawHTTP      `envPrefix:"HTTP_"`
+	DB        rawDB        `envPrefix:"DB_"`
+	RateLimit rawRateLimit `envPrefix:"RATE_LIMIT_"`
 }
 
 func loadDotEnv() error {
@@ -57,8 +59,14 @@ func (r rawConfig) build() (Config, error) {
 		return Config{}, err
 	}
 
+	rateLimitCfg, err := r.RateLimit.build()
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
-		HTTP: httpCfg,
-		DB:   dbCfg,
+		HTTP:      httpCfg,
+		DB:        dbCfg,
+		RateLimit: rateLimitCfg,
 	}, nil
 }

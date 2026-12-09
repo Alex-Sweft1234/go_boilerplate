@@ -6,9 +6,10 @@ import (
 	"boilerplate/internal/config"
 	"boilerplate/internal/modules/health"
 	"boilerplate/internal/platform/database"
+	"boilerplate/internal/transport/http/middleware"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	chi_middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/uptrace/bun"
 )
 
@@ -28,9 +29,12 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 
 	r := chi.NewRouter()
 
-	r.Use(middleware.RequestID)
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
+	r.Use(chi_middleware.RequestID)
+	r.Use(chi_middleware.Logger)
+	r.Use(chi_middleware.Recoverer)
+	r.Use(chi_middleware.StripSlashes)
+	r.Use(chi_middleware.ClientIPFromRemoteAddr)
+	r.Use(middleware.RateLimitByIP(cfg.RateLimit.Requests, cfg.RateLimit.Window))
 
 	healthModule := health.NewModule(db, cfg.DB.PingTimeout)
 
