@@ -8,12 +8,22 @@ import (
 )
 
 type HTTP struct {
-	Addr            string
-	ShutdownTimeout time.Duration
+	Addr              string
+	ReadHeaderTimeout time.Duration
+	ReadTimeout       time.Duration
+	WriteTimeout      time.Duration
+	IdleTimeout       time.Duration
+	ShutdownTimeout   time.Duration
+	MaxHeaderBytes    int
 }
 
 type rawHTTP struct {
-	ShutdownTimeout time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"30s"`
+	ReadHeaderTimeout time.Duration `env:"READ_HEADER_TIMEOUT" envDefault:"5s"`
+	ReadTimeout       time.Duration `env:"READ_TIMEOUT" envDefault:"15s"`
+	WriteTimeout      time.Duration `env:"WRITE_TIMEOUT" envDefault:"15s"`
+	IdleTimeout       time.Duration `env:"IDLE_TIMEOUT" envDefault:"60s"`
+	ShutdownTimeout   time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"30s"`
+	MaxHeaderBytes    int           `env:"MAX_HEADER_BYTES" envDefault:"1048576"`
 }
 
 func (r rawHTTP) build(host string, port int) (HTTP, error) {
@@ -21,12 +31,32 @@ func (r rawHTTP) build(host string, port int) (HTTP, error) {
 		return HTTP{}, fmt.Errorf("invalid PORT: must be between 1 and 65535, got %d", port)
 	}
 
-	if r.ShutdownTimeout <= 0 {
-		return HTTP{}, fmt.Errorf("invalid HTTP_SHUTDOWN_TIMEOUT: must be positive, got %s", r.ShutdownTimeout)
+	for _, timeout := range []struct {
+		name  string
+		value time.Duration
+	}{
+		{"HTTP_READ_HEADER_TIMEOUT", r.ReadHeaderTimeout},
+		{"HTTP_READ_TIMEOUT", r.ReadTimeout},
+		{"HTTP_WRITE_TIMEOUT", r.WriteTimeout},
+		{"HTTP_IDLE_TIMEOUT", r.IdleTimeout},
+		{"HTTP_SHUTDOWN_TIMEOUT", r.ShutdownTimeout},
+	} {
+		if timeout.value <= 0 {
+			return HTTP{}, fmt.Errorf("invalid %s: must be positive, got %s", timeout.name, timeout.value)
+		}
+	}
+
+	if r.MaxHeaderBytes <= 0 {
+		return HTTP{}, fmt.Errorf("invalid HTTP_MAX_HEADER_BYTES: must be positive, got %d", r.MaxHeaderBytes)
 	}
 
 	return HTTP{
-		Addr:            net.JoinHostPort(host, strconv.Itoa(port)),
-		ShutdownTimeout: r.ShutdownTimeout,
+		Addr:              net.JoinHostPort(host, strconv.Itoa(port)),
+		ReadHeaderTimeout: r.ReadHeaderTimeout,
+		ReadTimeout:       r.ReadTimeout,
+		WriteTimeout:      r.WriteTimeout,
+		IdleTimeout:       r.IdleTimeout,
+		ShutdownTimeout:   r.ShutdownTimeout,
+		MaxHeaderBytes:    r.MaxHeaderBytes,
 	}, nil
 }

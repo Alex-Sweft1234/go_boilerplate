@@ -26,6 +26,13 @@ func (a *App) Run() (runErr error) {
 	svr := &http.Server{
 		Addr:    a.config.Addr,
 		Handler: a.router,
+
+		ReadHeaderTimeout: a.config.ReadHeaderTimeout,
+		ReadTimeout:       a.config.ReadTimeout,
+		WriteTimeout:      a.config.WriteTimeout,
+		IdleTimeout:       a.config.IdleTimeout,
+
+		MaxHeaderBytes: a.config.MaxHeaderBytes,
 	}
 
 	svrErrCh := make(chan error, 1)
