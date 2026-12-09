@@ -55,16 +55,20 @@ func (l queryLogger) AfterQuery(ctx context.Context, event *bun.QueryEvent) {
 	}
 
 	status := "ok"
+
 	if event.Err != nil {
 		status = "error"
 	}
+
 	var pgErr pgdriver.Error
+
 	if errors.As(event.Err, &pgErr) {
 		status = pgErr.Field('C')
 	}
 
 	// Bun can derive the operation from SQL text when there is no query builder.
 	operation := "RAW"
+
 	switch event.IQuery.(type) {
 	case nil, *bun.RawQuery:
 	default:
