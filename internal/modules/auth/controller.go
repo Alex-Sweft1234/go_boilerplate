@@ -2,9 +2,9 @@ package auth
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
+	"boilerplate/internal/platform/logging"
 	"boilerplate/internal/transport/http/request"
 	"boilerplate/internal/transport/http/response"
 
@@ -44,7 +44,7 @@ func (c *Controller) login(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrInvalidCredentials):
 		response.Error(w, http.StatusUnauthorized, "Неверный email или пароль")
 	case err != nil:
-		log.Printf("login: %v", err)
+		logging.FromContext(r.Context()).Error("login_failed", "error", err)
 		response.Error(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 	default:
 		response.Success(w, http.StatusOK, "Вход выполнен", token)
@@ -58,7 +58,7 @@ func (c *Controller) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := c.service.tokens.Revoke(r.Context(), session); err != nil {
-		log.Printf("logout: %v", err)
+		logging.FromContext(r.Context()).Error("logout_failed", "error", err)
 		response.Error(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 		return
 	}

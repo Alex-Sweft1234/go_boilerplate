@@ -47,7 +47,7 @@ db-reset:
 db-psql:
 	docker compose exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-# Генерирует SQL-миграцию из разницы между моделями и базой
+# Генерирует SQL-миграцию из разницы между моделями и базой после make migrate-up
 migrate-auto:
 	go run ./cmd/migrate auto $(name)
 
@@ -55,7 +55,8 @@ migrate-auto:
 migrate-up:
 	go run ./cmd/migrate up
 
-# Откатывает последнюю применённую миграцию
+# Откатывает последнюю группу миграций, применённую одним migrate-up.
+# Down-миграции могут удалять таблицы и данные.
 migrate-down:
 	go run ./cmd/migrate down
 

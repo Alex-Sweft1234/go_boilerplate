@@ -2,9 +2,9 @@ package user
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
+	"boilerplate/internal/platform/logging"
 	"boilerplate/internal/transport/http/request"
 	"boilerplate/internal/transport/http/response"
 
@@ -33,7 +33,7 @@ func (c *Controller) getUser(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrNotFound):
 		response.Error(w, http.StatusNotFound, "Пользователь не найден")
 	case err != nil:
-		log.Printf("get user: %v", err)
+		logging.FromContext(r.Context()).Error("get_user_failed", "error", err)
 		response.Error(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 	default:
 		response.Success(w, http.StatusOK, "Информация о пользователе", user)
@@ -63,7 +63,7 @@ func (c *Controller) createUser(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrEmailTaken):
 		response.Error(w, http.StatusConflict, "Пользователь с таким email уже существует")
 	case err != nil:
-		log.Printf("create user: %v", err)
+		logging.FromContext(r.Context()).Error("create_user_failed", "error", err)
 		response.Error(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 	default:
 		response.Success(w, http.StatusCreated, "Пользователь создан", user)
@@ -97,7 +97,7 @@ func (c *Controller) updateUser(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrEmailTaken):
 		response.Error(w, http.StatusConflict, "Пользователь с таким email уже существует")
 	case err != nil:
-		log.Printf("update user: %v", err)
+		logging.FromContext(r.Context()).Error("update_user_failed", "error", err)
 		response.Error(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 	default:
 		response.Success(w, http.StatusOK, "Пользователь обновлён", user)
@@ -108,7 +108,7 @@ func requestUserID(w http.ResponseWriter, r *http.Request, operation string) (in
 	userID, ok := request.AuthUserID(r.Context())
 
 	if !ok {
-		log.Printf("%s: no user id in context", operation)
+		logging.FromContext(r.Context()).Error("missing_user_id", "operation", operation)
 		response.Error(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 	}
 

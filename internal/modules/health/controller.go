@@ -23,7 +23,7 @@ func (c *Controller) getHealthLive(w http.ResponseWriter, _ *http.Request) {
 func (c *Controller) getHealthReady(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 
-	if err := c.service.Ping(r.Context()); err != nil {
+	if err := c.service.Ready(r.Context()); err != nil {
 		status = http.StatusServiceUnavailable
 	}
 

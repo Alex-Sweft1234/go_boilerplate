@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"time"
 
 	"boilerplate/internal/config"
+	"boilerplate/internal/platform/logging"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
@@ -23,6 +23,7 @@ func Open(ctx context.Context, cfg config.DB) (*bun.DB, error) {
 	}
 
 	db := bun.NewDB(sql.OpenDB(connector), pgdialect.New())
+	db.SetMaxOpenConns(cfg.MaxOpenConns)
 
 	if cfg.Debug > 0 {
 		db = db.WithQueryHook(queryLogger{verbose: cfg.Debug > 1})
@@ -48,7 +49,7 @@ func (queryLogger) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.C
 	return ctx
 }
 
-func (l queryLogger) AfterQuery(_ context.Context, event *bun.QueryEvent) {
+func (l queryLogger) AfterQuery(ctx context.Context, event *bun.QueryEvent) {
 	if !l.verbose && (event.Err == nil || errors.Is(event.Err, sql.ErrNoRows) || errors.Is(event.Err, sql.ErrTxDone)) {
 		return
 	}
@@ -70,5 +71,6 @@ func (l queryLogger) AfterQuery(_ context.Context, event *bun.QueryEvent) {
 		operation = event.Operation()
 	}
 
-	log.Printf("db operation=%s duration=%s status=%s", operation, time.Since(event.StartTime), status)
+	durationMS := time.Since(event.StartTime).Seconds() * 1000
+	logging.FromContext(ctx).Info("db_query", "operation", operation, "duration_ms", durationMS, "status", status)
 }

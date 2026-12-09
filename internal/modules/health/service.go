@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"boilerplate/internal/platform/database/migrations"
+
 	"github.com/uptrace/bun"
 )
 
@@ -19,9 +21,9 @@ func NewService(db *bun.DB, pingTimeout time.Duration) *Service {
 	}
 }
 
-func (s *Service) Ping(ctx context.Context) error {
-	pingCtx, cancel := context.WithTimeout(ctx, s.pingTimeout)
+func (s *Service) Ready(ctx context.Context) error {
+	checkCtx, cancel := context.WithTimeout(ctx, s.pingTimeout)
 	defer cancel()
 
-	return s.db.PingContext(pingCtx)
+	return migrations.CheckApplied(checkCtx, s.db)
 }

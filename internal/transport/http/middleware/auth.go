@@ -2,10 +2,10 @@ package middleware
 
 import (
 	"errors"
-	"log"
 	"net/http"
 	"strings"
 
+	"boilerplate/internal/platform/logging"
 	"boilerplate/internal/platform/token"
 	"boilerplate/internal/transport/http/request"
 	"boilerplate/internal/transport/http/response"
@@ -25,7 +25,8 @@ func Auth(tokens *token.Service) func(http.Handler) http.Handler {
 			case errors.Is(err, token.ErrInvalid):
 				unauthorized(w, "Недействительный или истёкший токен")
 			case err != nil:
-				log.Printf("verify token: %v", err)
+				logging.FromContext(r.Context()).Error("verify_token_failed", "error", err)
+
 				response.Error(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 			default:
 				next.ServeHTTP(w, r.WithContext(request.WithAuthSession(r.Context(), session)))

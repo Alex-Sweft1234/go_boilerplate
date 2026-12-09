@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"net/http"
 
 	"boilerplate/internal/config"
 	"boilerplate/internal/modules/auth"
@@ -32,14 +31,27 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		return nil, err
 	}
 
+	router := createRouter(db, cfg)
+
+	return &App{
+		context: ctx,
+		router:  router,
+		config:  cfg.HTTP,
+		db:      db,
+	}, nil
+}
+
+func createRouter(db *bun.DB, cfg config.Config) *chi.Mux {
 	r := chi.NewRouter()
 
-	r.Use(chi_middleware.RequestID)
-	r.Use(chi_middleware.Logger)
+	r.Use(middleware.RequestLog)
 	r.Use(chi_middleware.Recoverer)
 	r.Use(chi_middleware.StripSlashes)
 	r.Use(chi_middleware.ClientIPFromRemoteAddr)
-	r.Use(middleware.RateLimitByIP(cfg.RateLimit.Requests, cfg.RateLimit.Window))
+
+	if len(cfg.HTTP.TrustedProxies) > 0 {
+		r.Use(chi_middleware.ClientIPFromXFF(cfg.HTTP.TrustedProxies...))
+	}
 
 	healthModule := health.NewModule(db, cfg.DB.PingTimeout)
 
@@ -47,38 +59,30 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 
 	mountAccounts(r, db, cfg)
 
-	return &App{
-		context: ctx,
-		router:  r,
-		config:  cfg.HTTP,
-		db:      db,
-	}, nil
+	return r
 }
 
 func mountAccounts(router chi.Router, db *bun.DB, cfg config.Config) {
 	tokens := token.NewService(db, cfg.Auth.JWTSecret, cfg.Auth.TokenTTL)
 	authGuard := middleware.Auth(tokens)
+
 	limits := cfg.RateLimit
+
 	loginIP := httprate.NewRateLimiter(limits.LoginIP, limits.Window)
 	loginEmail := httprate.NewRateLimiter(limits.LoginEmail, limits.Window)
 	registrationIP := httprate.NewRateLimiter(limits.RegistrationIP, limits.Window)
 
-	users := user.NewModule(db, registrationIP)
-	authModule := auth.NewModule(users.Service, tokens, loginIP, loginEmail)
+	userModule := user.NewModule(db, registrationIP)
+	authModule := auth.NewModule(userModule.Service, tokens, loginIP, loginEmail)
 
 	router.Route("/api", func(api chi.Router) {
-		api.Use(middleware.CORS(cfg.HTTP.FrontendOrigins))
-		api.Use(func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				ctx, cancel := context.WithTimeout(r.Context(), cfg.HTTP.RequestTimeout)
-				defer cancel()
+		https := cfg.HTTP
 
-				r.Body = http.MaxBytesReader(w, r.Body, cfg.HTTP.MaxBodyBytes)
-				next.ServeHTTP(w, r.WithContext(ctx))
-			})
-		})
+		api.Use(middleware.CORS(https.FrontendOrigins))
+		api.Use(middleware.RateLimitByIP(limits.Requests, limits.Window))
+		api.Use(middleware.RequestLimits(https.RequestTimeout, https.MaxBodyBytes))
 
 		authModule.Routes(api, authGuard)
-		users.Routes(api, authGuard)
+		userModule.Routes(api, authGuard)
 	})
 }

@@ -3,7 +3,9 @@ package config
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -18,6 +20,7 @@ type HTTP struct {
 	MaxBodyBytes      int64
 	RequestTimeout    time.Duration
 	FrontendOrigins   []string
+	TrustedProxies    []string
 }
 
 type rawHTTP struct {
@@ -30,6 +33,7 @@ type rawHTTP struct {
 	MaxBodyBytes      int64         `env:"MAX_BODY_BYTES" envDefault:"1048576"`
 	RequestTimeout    time.Duration `env:"REQUEST_TIMEOUT" envDefault:"10s"`
 	FrontendOrigins   []string      `env:"FRONTEND_ORIGINS"`
+	TrustedProxies    []string      `env:"TRUSTED_PROXIES"`
 }
 
 func (r rawHTTP) build(host string, port int) (HTTP, error) {
@@ -61,6 +65,14 @@ func (r rawHTTP) build(host string, port int) (HTTP, error) {
 		return HTTP{}, fmt.Errorf("invalid HTTP_MAX_BODY_BYTES: must be positive, got %d", r.MaxBodyBytes)
 	}
 
+	for i, value := range r.TrustedProxies {
+		prefix, err := netip.ParsePrefix(strings.TrimSpace(value))
+		if err != nil {
+			return HTTP{}, fmt.Errorf("invalid HTTP_TRUSTED_PROXIES: %q must be an IP CIDR", value)
+		}
+		r.TrustedProxies[i] = prefix.Masked().String()
+	}
+
 	return HTTP{
 		Addr:              net.JoinHostPort(host, strconv.Itoa(port)),
 		ReadHeaderTimeout: r.ReadHeaderTimeout,
@@ -72,5 +84,6 @@ func (r rawHTTP) build(host string, port int) (HTTP, error) {
 		MaxBodyBytes:      r.MaxBodyBytes,
 		RequestTimeout:    r.RequestTimeout,
 		FrontendOrigins:   r.FrontendOrigins,
+		TrustedProxies:    r.TrustedProxies,
 	}, nil
 }

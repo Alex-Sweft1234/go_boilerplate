@@ -66,13 +66,14 @@ func run(ctx context.Context, args []string) (err error) {
 
 	defer db.Close()
 
-	if args[0] == "auto" {
-		return auto(ctx, db, name)
-	}
-
 	migrator := migrate.NewMigrator(db, migrations.Migrations, migrate.WithMarkAppliedOnSuccess(true))
 
-	if err := migrator.Init(ctx); err != nil {
+	if args[0] == "auto" {
+		// Check before locking so auto leaves an uninitialized database untouched.
+		if err := migrations.CheckApplied(ctx, db); err != nil {
+			return fmt.Errorf("migrate auto requires an up-to-date database (run make migrate-up): %w", err)
+		}
+	} else if err := migrator.Init(ctx); err != nil {
 		return fmt.Errorf("init migrations: %w", err)
 	}
 
@@ -102,6 +103,10 @@ func run(ctx context.Context, args []string) (err error) {
 		}
 	}()
 
+	if args[0] == "auto" {
+		return auto(ctx, db, name)
+	}
+
 	action := migrator.Migrate
 
 	if args[0] == "down" {
@@ -120,6 +125,11 @@ func run(ctx context.Context, args []string) (err error) {
 }
 
 func auto(ctx context.Context, db *bun.DB, name string) error {
+	// Recheck under the migration lock in case the schema changed while acquiring it.
+	if err := migrations.CheckApplied(ctx, db); err != nil {
+		return err
+	}
+
 	models := []any{(*user.User)(nil), (*token.RevokedToken)(nil)}
 	managedTables := make([]string, 0, len(models))
 

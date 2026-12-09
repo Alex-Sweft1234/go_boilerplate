@@ -11,20 +11,22 @@ import (
 )
 
 type DB struct {
-	DSN         string
-	PingTimeout time.Duration
-	Debug       int
+	DSN          string
+	PingTimeout  time.Duration
+	Debug        int
+	MaxOpenConns int
 }
 
 type rawDB struct {
-	Host        string        `env:"HOST,notEmpty" envDefault:"localhost"`
-	Port        int           `env:"PORT" envDefault:"5432"`
-	User        string        `env:"USER,notEmpty"`
-	Password    string        `env:"PASSWORD"`
-	Name        string        `env:"NAME,notEmpty"`
-	SSLMode     string        `env:"SSLMODE,notEmpty" envDefault:"disable"`
-	PingTimeout time.Duration `env:"PING_TIMEOUT" envDefault:"5s"`
-	Debug       int           `env:"DEBUG" envDefault:"0"`
+	Host         string        `env:"HOST,notEmpty" envDefault:"localhost"`
+	Port         int           `env:"PORT" envDefault:"5432"`
+	User         string        `env:"USER,notEmpty"`
+	Password     string        `env:"PASSWORD"`
+	Name         string        `env:"NAME,notEmpty"`
+	SSLMode      string        `env:"SSLMODE,notEmpty" envDefault:"disable"`
+	PingTimeout  time.Duration `env:"PING_TIMEOUT" envDefault:"5s"`
+	Debug        int           `env:"DEBUG" envDefault:"0"`
+	MaxOpenConns int           `env:"MAX_OPEN_CONNS" envDefault:"10"`
 }
 
 func (r rawDB) build() (DB, error) {
@@ -40,6 +42,10 @@ func (r rawDB) build() (DB, error) {
 		return DB{}, fmt.Errorf("invalid DB_DEBUG: must be 0, 1 or 2, got %d", r.Debug)
 	}
 
+	if r.MaxOpenConns <= 0 {
+		return DB{}, fmt.Errorf("invalid DB_MAX_OPEN_CONNS: must be positive, got %d", r.MaxOpenConns)
+	}
+
 	dsn := url.URL{
 		Scheme:   "postgres",
 		User:     url.UserPassword(r.User, r.Password),
@@ -53,9 +59,10 @@ func (r rawDB) build() (DB, error) {
 	}
 
 	return DB{
-		DSN:         dsn.String(),
-		PingTimeout: r.PingTimeout,
-		Debug:       r.Debug,
+		DSN:          dsn.String(),
+		PingTimeout:  r.PingTimeout,
+		Debug:        r.Debug,
+		MaxOpenConns: r.MaxOpenConns,
 	}, nil
 }
 
