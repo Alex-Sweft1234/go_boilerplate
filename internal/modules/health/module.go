@@ -21,7 +21,9 @@ func NewModule(db *bun.DB, pingTimeout time.Duration) *Module {
 }
 
 func (m *Module) Routes(r chi.Router) {
-	r.Route("/health", func(r chi.Router) {
+	const prefix = "/health"
+
+	r.Route(prefix, func(r chi.Router) {
 		r.Get("/live", m.controller.getHealthLive)
 		r.Get("/ready", m.controller.getHealthReady)
 	})

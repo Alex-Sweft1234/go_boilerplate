@@ -24,11 +24,14 @@ func NewModule(db *bun.DB, registrationIP *httprate.RateLimiter) *Module {
 }
 
 func (m *Module) Routes(router chi.Router, authGuard func(http.Handler) http.Handler) {
-	router.Post("/user", m.controller.createUser)
+	const prefix = "/user"
+
+	router.Post(prefix, m.controller.createUser)
 
 	router.Group(func(protected chi.Router) {
 		protected.Use(authGuard)
-		protected.Get("/user", m.controller.getUser)
-		protected.Patch("/user", m.controller.updateUser)
+
+		protected.Get(prefix, m.controller.getUser)
+		protected.Patch(prefix, m.controller.updateUser)
 	})
 }
