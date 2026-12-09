@@ -62,11 +62,13 @@ func (r rawConfig) build() (Config, error) {
 	}
 
 	authCfg, err := r.Auth.build()
+
 	if err != nil {
 		return Config{}, err
 	}
 
 	rateLimitCfg, err := r.RateLimit.build()
+
 	if err != nil {
 		return Config{}, err
 	}

@@ -35,6 +35,7 @@ func (r rawRateLimit) build() (RateLimit, error) {
 			return RateLimit{}, fmt.Errorf("invalid %s: must be positive, got %d", limit.name, limit.value)
 		}
 	}
+
 	if r.Window <= 0 {
 		return RateLimit{}, fmt.Errorf("invalid RATE_LIMIT_WINDOW: must be positive, got %s", r.Window)
 	}

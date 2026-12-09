@@ -23,6 +23,7 @@ func CORS(frontendOrigins []string) func(http.Handler) http.Handler {
 	return cors.Handler(cors.Options{
 		AllowOriginFunc: func(_ *http.Request, origin string) bool {
 			_, ok := allowed[origin]
+
 			return ok
 		},
 		AllowedMethods:   []string{http.MethodGet, http.MethodPost, http.MethodPatch},

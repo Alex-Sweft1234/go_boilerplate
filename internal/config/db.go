@@ -75,6 +75,7 @@ func LoadDB() (DB, error) {
 	raw, err := env.ParseAs[struct {
 		DB rawDB `envPrefix:"DB_"`
 	}]()
+
 	if err != nil {
 		return DB{}, fmt.Errorf("parse database environment: %w", err)
 	}

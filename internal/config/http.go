@@ -67,9 +67,11 @@ func (r rawHTTP) build(host string, port int) (HTTP, error) {
 
 	for i, value := range r.TrustedProxies {
 		prefix, err := netip.ParsePrefix(strings.TrimSpace(value))
+
 		if err != nil {
 			return HTTP{}, fmt.Errorf("invalid HTTP_TRUSTED_PROXIES: %q must be an IP CIDR", value)
 		}
+
 		r.TrustedProxies[i] = prefix.Masked().String()
 	}
 

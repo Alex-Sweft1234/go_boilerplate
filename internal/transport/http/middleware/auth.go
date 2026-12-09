@@ -15,12 +15,14 @@ func Auth(tokens *token.Service) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			raw, ok := bearerToken(r.Header.Get("Authorization"))
+
 			if !ok {
 				unauthorized(w, "Отсутствует bearer-токен")
 				return
 			}
 
 			session, err := tokens.Verify(r.Context(), raw)
+
 			switch {
 			case errors.Is(err, token.ErrInvalid):
 				unauthorized(w, "Недействительный или истёкший токен")
@@ -37,11 +39,13 @@ func Auth(tokens *token.Service) func(http.Handler) http.Handler {
 
 func bearerToken(header string) (string, bool) {
 	scheme, raw, ok := strings.Cut(header, " ")
+
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
 		return "", false
 	}
 
 	raw = strings.TrimSpace(raw)
+
 	return raw, raw != ""
 }
 
