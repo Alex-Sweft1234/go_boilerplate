@@ -15,6 +15,9 @@ type HTTP struct {
 	IdleTimeout       time.Duration
 	ShutdownTimeout   time.Duration
 	MaxHeaderBytes    int
+	MaxBodyBytes      int64
+	RequestTimeout    time.Duration
+	FrontendOrigins   []string
 }
 
 type rawHTTP struct {
@@ -24,6 +27,9 @@ type rawHTTP struct {
 	IdleTimeout       time.Duration `env:"IDLE_TIMEOUT" envDefault:"60s"`
 	ShutdownTimeout   time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"30s"`
 	MaxHeaderBytes    int           `env:"MAX_HEADER_BYTES" envDefault:"1048576"`
+	MaxBodyBytes      int64         `env:"MAX_BODY_BYTES" envDefault:"1048576"`
+	RequestTimeout    time.Duration `env:"REQUEST_TIMEOUT" envDefault:"10s"`
+	FrontendOrigins   []string      `env:"FRONTEND_ORIGINS"`
 }
 
 func (r rawHTTP) build(host string, port int) (HTTP, error) {
@@ -40,6 +46,7 @@ func (r rawHTTP) build(host string, port int) (HTTP, error) {
 		{"HTTP_WRITE_TIMEOUT", r.WriteTimeout},
 		{"HTTP_IDLE_TIMEOUT", r.IdleTimeout},
 		{"HTTP_SHUTDOWN_TIMEOUT", r.ShutdownTimeout},
+		{"HTTP_REQUEST_TIMEOUT", r.RequestTimeout},
 	} {
 		if timeout.value <= 0 {
 			return HTTP{}, fmt.Errorf("invalid %s: must be positive, got %s", timeout.name, timeout.value)
@@ -50,6 +57,10 @@ func (r rawHTTP) build(host string, port int) (HTTP, error) {
 		return HTTP{}, fmt.Errorf("invalid HTTP_MAX_HEADER_BYTES: must be positive, got %d", r.MaxHeaderBytes)
 	}
 
+	if r.MaxBodyBytes <= 0 {
+		return HTTP{}, fmt.Errorf("invalid HTTP_MAX_BODY_BYTES: must be positive, got %d", r.MaxBodyBytes)
+	}
+
 	return HTTP{
 		Addr:              net.JoinHostPort(host, strconv.Itoa(port)),
 		ReadHeaderTimeout: r.ReadHeaderTimeout,
@@ -58,5 +69,8 @@ func (r rawHTTP) build(host string, port int) (HTTP, error) {
 		IdleTimeout:       r.IdleTimeout,
 		ShutdownTimeout:   r.ShutdownTimeout,
 		MaxHeaderBytes:    r.MaxHeaderBytes,
+		MaxBodyBytes:      r.MaxBodyBytes,
+		RequestTimeout:    r.RequestTimeout,
+		FrontendOrigins:   r.FrontendOrigins,
 	}, nil
 }

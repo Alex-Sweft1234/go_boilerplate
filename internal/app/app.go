@@ -2,14 +2,19 @@ package app
 
 import (
 	"context"
+	"net/http"
 
 	"boilerplate/internal/config"
+	"boilerplate/internal/modules/auth"
 	"boilerplate/internal/modules/health"
+	"boilerplate/internal/modules/user"
 	"boilerplate/internal/platform/database"
+	"boilerplate/internal/platform/token"
 	"boilerplate/internal/transport/http/middleware"
 
 	"github.com/go-chi/chi/v5"
 	chi_middleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/httprate"
 	"github.com/uptrace/bun"
 )
 
@@ -40,9 +45,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 
 	healthModule.Routes(r)
 
-	api := chi.NewRouter()
-
-	r.Mount("/api", api)
+	mountAccounts(r, db, cfg)
 
 	return &App{
 		context: ctx,
@@ -50,4 +53,32 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		config:  cfg.HTTP,
 		db:      db,
 	}, nil
+}
+
+func mountAccounts(router chi.Router, db *bun.DB, cfg config.Config) {
+	tokens := token.NewService(db, cfg.Auth.JWTSecret, cfg.Auth.TokenTTL)
+	authGuard := middleware.Auth(tokens)
+	limits := cfg.RateLimit
+	loginIP := httprate.NewRateLimiter(limits.LoginIP, limits.Window)
+	loginEmail := httprate.NewRateLimiter(limits.LoginEmail, limits.Window)
+	registrationIP := httprate.NewRateLimiter(limits.RegistrationIP, limits.Window)
+
+	users := user.NewModule(db, registrationIP)
+	authModule := auth.NewModule(users.Service, tokens, loginIP, loginEmail)
+
+	router.Route("/api", func(api chi.Router) {
+		api.Use(middleware.CORS(cfg.HTTP.FrontendOrigins))
+		api.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				ctx, cancel := context.WithTimeout(r.Context(), cfg.HTTP.RequestTimeout)
+				defer cancel()
+
+				r.Body = http.MaxBytesReader(w, r.Body, cfg.HTTP.MaxBodyBytes)
+				next.ServeHTTP(w, r.WithContext(ctx))
+			})
+		})
+
+		authModule.Routes(api, authGuard)
+		users.Routes(api, authGuard)
+	})
 }

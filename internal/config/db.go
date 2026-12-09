@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/caarlos0/env/v11"
 )
 
 type DB struct {
@@ -55,4 +57,20 @@ func (r rawDB) build() (DB, error) {
 		PingTimeout: r.PingTimeout,
 		Debug:       r.Debug,
 	}, nil
+}
+
+// LoadDB reads database settings independently of API settings.
+func LoadDB() (DB, error) {
+	if err := loadDotEnv(); err != nil {
+		return DB{}, err
+	}
+
+	raw, err := env.ParseAs[struct {
+		DB rawDB `envPrefix:"DB_"`
+	}]()
+	if err != nil {
+		return DB{}, fmt.Errorf("parse database environment: %w", err)
+	}
+
+	return raw.DB.build()
 }

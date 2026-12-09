@@ -12,6 +12,7 @@ import (
 type Config struct {
 	HTTP      HTTP
 	DB        DB
+	Auth      Auth
 	RateLimit RateLimit
 }
 
@@ -21,6 +22,7 @@ type rawConfig struct {
 
 	HTTP      rawHTTP      `envPrefix:"HTTP_"`
 	DB        rawDB        `envPrefix:"DB_"`
+	Auth      rawAuth      `envPrefix:"JWT_"`
 	RateLimit rawRateLimit `envPrefix:"RATE_LIMIT_"`
 }
 
@@ -59,6 +61,11 @@ func (r rawConfig) build() (Config, error) {
 		return Config{}, err
 	}
 
+	authCfg, err := r.Auth.build()
+	if err != nil {
+		return Config{}, err
+	}
+
 	rateLimitCfg, err := r.RateLimit.build()
 	if err != nil {
 		return Config{}, err
@@ -67,6 +74,7 @@ func (r rawConfig) build() (Config, error) {
 	return Config{
 		HTTP:      httpCfg,
 		DB:        dbCfg,
+		Auth:      authCfg,
 		RateLimit: rateLimitCfg,
 	}, nil
 }
