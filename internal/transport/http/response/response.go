@@ -17,11 +17,18 @@ type errorBody struct {
 }
 
 func Success(w http.ResponseWriter, status int, message string, data any) {
-	JSON(w, status, successBody{Data: data, Message: message, Status: status})
+	JSON(w, status, successBody{
+		Data:    data,
+		Message: message,
+		Status:  status,
+	})
 }
 
 func Error(w http.ResponseWriter, status int, message string) {
-	JSON(w, status, errorBody{Message: message, Status: status})
+	JSON(w, status, errorBody{
+		Message: message,
+		Status:  status,
+	})
 }
 
 func JSON(w http.ResponseWriter, status int, value any) {
@@ -29,7 +36,11 @@ func JSON(w http.ResponseWriter, status int, value any) {
 
 	if err != nil {
 		status = http.StatusInternalServerError
-		body, _ = json.Marshal(errorBody{Message: "Внутренняя ошибка сервера", Status: status})
+
+		body, _ = json.Marshal(errorBody{
+			Message: "Внутренняя ошибка сервера",
+			Status:  status,
+		})
 	}
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
