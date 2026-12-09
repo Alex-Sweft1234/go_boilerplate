@@ -10,9 +10,9 @@ import (
 	"boilerplate/internal/platform/database"
 	"boilerplate/internal/platform/token"
 	"boilerplate/internal/transport/http/middleware"
+	"boilerplate/internal/transport/http/router"
 
 	"github.com/go-chi/chi/v5"
-	chi_middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/httprate"
 	"github.com/uptrace/bun"
 )
@@ -31,38 +31,21 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		return nil, err
 	}
 
-	router := createRouter(db, cfg)
+	r := router.New(cfg.HTTP)
+
+	health.NewModule(db, cfg.DB.PingTimeout).Routes(r)
+
+	registerAPIRoutes(r, db, cfg)
 
 	return &App{
 		context: ctx,
-		router:  router,
+		router:  r,
 		config:  cfg.HTTP,
 		db:      db,
 	}, nil
 }
 
-func createRouter(db *bun.DB, cfg config.Config) *chi.Mux {
-	r := chi.NewRouter()
-
-	r.Use(middleware.RequestLog)
-	r.Use(chi_middleware.Recoverer)
-	r.Use(chi_middleware.StripSlashes)
-	r.Use(chi_middleware.ClientIPFromRemoteAddr)
-
-	if len(cfg.HTTP.TrustedProxies) > 0 {
-		r.Use(chi_middleware.ClientIPFromXFF(cfg.HTTP.TrustedProxies...))
-	}
-
-	healthModule := health.NewModule(db, cfg.DB.PingTimeout)
-
-	healthModule.Routes(r)
-
-	mountAccounts(r, db, cfg)
-
-	return r
-}
-
-func mountAccounts(router chi.Router, db *bun.DB, cfg config.Config) {
+func registerAPIRoutes(r chi.Router, db *bun.DB, cfg config.Config) {
 	tokens := token.NewService(db, cfg.Auth.JWTSecret, cfg.Auth.TokenTTL)
 	authGuard := middleware.Auth(tokens)
 
@@ -75,13 +58,7 @@ func mountAccounts(router chi.Router, db *bun.DB, cfg config.Config) {
 	userModule := user.NewModule(db, registrationIP)
 	authModule := auth.NewModule(userModule.Service, tokens, loginIP, loginEmail)
 
-	router.Route("/api", func(api chi.Router) {
-		https := cfg.HTTP
-
-		api.Use(middleware.CORS(https.FrontendOrigins))
-		api.Use(middleware.RateLimitByIP(limits.Requests, limits.Window))
-		api.Use(middleware.RequestLimits(https.RequestTimeout, https.MaxBodyBytes))
-
+	router.MountAPI(r, cfg.HTTP, limits, func(api chi.Router) {
 		authModule.Routes(api, authGuard)
 		userModule.Routes(api, authGuard)
 	})
