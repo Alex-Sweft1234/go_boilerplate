@@ -8,10 +8,9 @@ import (
 )
 
 type CreateUserDTO struct {
-	Name      string `json:"name" label:"Имя" validate:"required,max=100"`
-	Email     string `json:"email" label:"Email" validate:"required,email,max=254"`
-	Password  string `json:"password" label:"Пароль" validate:"required,min=8,maxbytes=72"`
-	Recaptcha string `json:"recaptcha" label:"Капча" validate:"required"`
+	Name     string `json:"name" label:"Имя" validate:"required,max=100"`
+	Email    string `json:"email" label:"Email" validate:"required,email,max=254"`
+	Password string `json:"password" label:"Пароль" validate:"required,min=8,maxbytes=72"`
 }
 
 type UpdateUserDTO struct {

@@ -6,28 +6,26 @@ import (
 	"errors"
 	"fmt"
 
-	"boilerplate/internal/modules/user/model"
-	"boilerplate/internal/modules/user/repository"
 	"boilerplate/internal/platform/database"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Service struct {
-	repository *repository.Repository
+	repository *Repository
 }
 
-func NewService(repo *repository.Repository) *Service {
+func NewService(repo *Repository) *Service {
 	return &Service{
 		repository: repo,
 	}
 }
 
-func (s *Service) GetUser(ctx context.Context, id int64) (*model.User, error) {
+func (s *Service) GetUser(ctx context.Context, id int64) (*User, error) {
 	user, err := s.repository.FindByID(ctx, id)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, model.ErrNotFound
+		return nil, ErrNotFound
 	}
 
 	if err != nil {
@@ -37,11 +35,11 @@ func (s *Service) GetUser(ctx context.Context, id int64) (*model.User, error) {
 	return user, nil
 }
 
-func (s *Service) FindByEmail(ctx context.Context, email string) (*model.User, error) {
+func (s *Service) FindByEmail(ctx context.Context, email string) (*User, error) {
 	user, err := s.repository.FindByEmail(ctx, email)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, model.ErrNotFound
+		return nil, ErrNotFound
 	}
 
 	if err != nil {
@@ -51,18 +49,18 @@ func (s *Service) FindByEmail(ctx context.Context, email string) (*model.User, e
 	return user, nil
 }
 
-func (s *Service) CreateUser(ctx context.Context, dto CreateUserDTO) (*model.User, error) {
+func (s *Service) CreateUser(ctx context.Context, dto CreateUserDTO) (*User, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(dto.Password), bcrypt.DefaultCost)
 
 	if err != nil {
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
 
-	user := &model.User{Name: dto.Name, Email: dto.Email, PasswordHash: string(hash)}
+	user := &User{Name: dto.Name, Email: dto.Email, PasswordHash: string(hash)}
 
 	if err := s.repository.Create(ctx, user); err != nil {
 		if database.IsUniqueViolation(err) {
-			return nil, model.ErrEmailTaken
+			return nil, ErrEmailTaken
 		}
 
 		return nil, fmt.Errorf("create user: %w", err)
@@ -71,8 +69,8 @@ func (s *Service) CreateUser(ctx context.Context, dto CreateUserDTO) (*model.Use
 	return user, nil
 }
 
-func (s *Service) UpdateUser(ctx context.Context, id int64, dto UpdateUserDTO) (*model.User, error) {
-	changes := repository.ProfileChanges{
+func (s *Service) UpdateUser(ctx context.Context, id int64, dto UpdateUserDTO) (*User, error) {
+	changes := ProfileChanges{
 		Name:  dto.Name,
 		Email: dto.Email,
 	}
@@ -93,9 +91,9 @@ func (s *Service) UpdateUser(ctx context.Context, id int64, dto UpdateUserDTO) (
 
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, model.ErrNotFound
+		return nil, ErrNotFound
 	case database.IsUniqueViolation(err):
-		return nil, model.ErrEmailTaken
+		return nil, ErrEmailTaken
 	case err != nil:
 		return nil, fmt.Errorf("update user: %w", err)
 	}

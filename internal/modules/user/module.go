@@ -3,8 +3,6 @@ package user
 import (
 	"net/http"
 
-	"boilerplate/internal/modules/user/repository"
-
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/httprate"
 	"github.com/uptrace/bun"
@@ -16,12 +14,18 @@ type Module struct {
 }
 
 func NewModule(db *bun.DB, registrationIP *httprate.RateLimiter) *Module {
-	service := NewService(repository.New(db))
-	return &Module{controller: NewController(service, registrationIP), Service: service}
+	svc := NewService(NewRepository(db))
+	ctrl := NewController(svc, registrationIP)
+
+	return &Module{
+		controller: ctrl,
+		Service:    svc,
+	}
 }
 
 func (m *Module) Routes(router chi.Router, authGuard func(http.Handler) http.Handler) {
 	router.Post("/user", m.controller.createUser)
+
 	router.Group(func(protected chi.Router) {
 		protected.Use(authGuard)
 		protected.Get("/user", m.controller.getUser)

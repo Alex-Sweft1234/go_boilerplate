@@ -1,7 +1,7 @@
 BINARY := bin/app
 PKG    := ./cmd/api
 
-.PHONY: build run test fmt vet tidy clean db-up db-down db-reset db-psql migrate-up migrate-down migrate-status
+.PHONY: build run test fmt vet tidy clean db-up db-down db-reset db-psql migrate-up migrate-down migrate-status migrate-auto
 # Компилирует API в бинарник bin/app
 build:
 	go build -o $(BINARY) $(PKG)
@@ -46,6 +46,10 @@ db-reset:
 # Открывает psql-консоль внутри контейнера PostgreSQL
 db-psql:
 	docker compose exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+# Генерирует SQL-миграцию из разницы между моделями и базой
+migrate-auto:
+	go run ./cmd/migrate auto $(name)
 
 # Применяет неприменённые миграции к базе
 migrate-up:

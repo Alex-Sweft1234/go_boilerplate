@@ -1,10 +1,8 @@
-package repository
+package user
 
 import (
 	"context"
 	"time"
-
-	"boilerplate/internal/modules/user/model"
 
 	"github.com/uptrace/bun"
 )
@@ -13,11 +11,11 @@ type Repository struct {
 	db *bun.DB
 }
 
-func New(db *bun.DB) *Repository {
+func NewRepository(db *bun.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) Create(ctx context.Context, user *model.User) error {
+func (r *Repository) Create(ctx context.Context, user *User) error {
 	now := time.Now()
 	user.CreatedAt = now
 	user.UpdatedAt = now
@@ -27,16 +25,16 @@ func (r *Repository) Create(ctx context.Context, user *model.User) error {
 	return err
 }
 
-func (r *Repository) FindByID(ctx context.Context, id int64) (*model.User, error) {
-	user := new(model.User)
+func (r *Repository) FindByID(ctx context.Context, id int64) (*User, error) {
+	user := new(User)
 
 	err := r.db.NewSelect().Model(user).Where("id = ?", id).Scan(ctx)
 
 	return user, err
 }
 
-func (r *Repository) FindByEmail(ctx context.Context, email string) (*model.User, error) {
-	user := new(model.User)
+func (r *Repository) FindByEmail(ctx context.Context, email string) (*User, error) {
+	user := new(User)
 
 	err := r.db.NewSelect().Model(user).Where("email = ?", email).Scan(ctx)
 
@@ -49,8 +47,8 @@ type ProfileChanges struct {
 	PasswordHash *string
 }
 
-func (r *Repository) Update(ctx context.Context, id int64, changes ProfileChanges) (*model.User, error) {
-	user := new(model.User)
+func (r *Repository) Update(ctx context.Context, id int64, changes ProfileChanges) (*User, error) {
+	user := new(User)
 
 	query := r.db.NewUpdate().Model(user).Where("id = ?", id).Set("updated_at = ?", time.Now())
 

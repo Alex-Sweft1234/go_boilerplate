@@ -6,6 +6,8 @@ import (
 	"github.com/uptrace/bun/migrate"
 )
 
+const SourceDir = "internal/platform/database/migrations"
+
 //go:embed *.sql
 var files embed.FS
 

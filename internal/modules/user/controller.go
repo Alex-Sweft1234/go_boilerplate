@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 
-	"boilerplate/internal/modules/user/model"
 	"boilerplate/internal/transport/http/request"
 	"boilerplate/internal/transport/http/response"
 
@@ -31,7 +30,7 @@ func (c *Controller) getUser(w http.ResponseWriter, r *http.Request) {
 	user, err := c.service.GetUser(r.Context(), id)
 
 	switch {
-	case errors.Is(err, model.ErrNotFound):
+	case errors.Is(err, ErrNotFound):
 		response.Error(w, http.StatusNotFound, "Пользователь не найден")
 	case err != nil:
 		log.Printf("get user: %v", err)
@@ -61,7 +60,7 @@ func (c *Controller) createUser(w http.ResponseWriter, r *http.Request) {
 	user, err := c.service.CreateUser(r.Context(), dto)
 
 	switch {
-	case errors.Is(err, model.ErrEmailTaken):
+	case errors.Is(err, ErrEmailTaken):
 		response.Error(w, http.StatusConflict, "Пользователь с таким email уже существует")
 	case err != nil:
 		log.Printf("create user: %v", err)
@@ -93,9 +92,9 @@ func (c *Controller) updateUser(w http.ResponseWriter, r *http.Request) {
 	user, err := c.service.UpdateUser(r.Context(), id, dto)
 
 	switch {
-	case errors.Is(err, model.ErrNotFound):
+	case errors.Is(err, ErrNotFound):
 		response.Error(w, http.StatusNotFound, "Пользователь не найден")
-	case errors.Is(err, model.ErrEmailTaken):
+	case errors.Is(err, ErrEmailTaken):
 		response.Error(w, http.StatusConflict, "Пользователь с таким email уже существует")
 	case err != nil:
 		log.Printf("update user: %v", err)

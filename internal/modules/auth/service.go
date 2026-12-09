@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"boilerplate/internal/modules/user"
-	usermodel "boilerplate/internal/modules/user/model"
 	"boilerplate/internal/platform/token"
 
 	"golang.org/x/crypto/bcrypt"
@@ -32,7 +31,7 @@ func (s *Service) Login(ctx context.Context, dto LoginDTO) (*TokenResponse, erro
 	account, err := s.users.FindByEmail(ctx, dto.Email)
 
 	switch {
-	case errors.Is(err, usermodel.ErrNotFound):
+	case errors.Is(err, user.ErrNotFound):
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(dto.Password))
 
 		return nil, ErrInvalidCredentials
