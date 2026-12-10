@@ -33,8 +33,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 
 	r := router.New(cfg.HTTP)
 
-	health.NewModule(db, cfg.DB.PingTimeout).Routes(r)
-
+	registerHealthRoutes(r, db, cfg)
 	registerAPIRoutes(r, db, cfg)
 
 	return &App{
@@ -43,6 +42,11 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		config:  cfg.HTTP,
 		db:      db,
 	}, nil
+}
+
+func registerHealthRoutes(r chi.Router, db *bun.DB, cfg config.Config) {
+	healthModule := health.NewModule(db, cfg.DB.PingTimeout)
+	healthModule.Routes(r)
 }
 
 func registerAPIRoutes(r chi.Router, db *bun.DB, cfg config.Config) {
